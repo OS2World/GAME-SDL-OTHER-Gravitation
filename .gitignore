@@ -1,0 +1,11 @@
+/graphics/
+/music/
+/settings/
+*.obj
+*.o
+*.exe
+*.map
+*.dll
+*.log
+/dist/
+/run_test.cmd

@@ -7,8 +7,10 @@
 
 
 
-#include <SDL/SDL.h>
-#include <SDL/SDL_audio.h>
+#include <SDL3/SDL.h>
+#include "sdl12_compat.h"
+#include "rohrer_audio.h"
+#include <SDL3/SDL_audio.h>
 
 #include <math.h>
 #include <stdlib.h>
@@ -632,7 +634,7 @@ void startMusic( char *inTGAFileName ) {
 
     /* Set 16-bit stereo audio at 22Khz */
     audioFormat.freq = sampleRate;
-    audioFormat.format = AUDIO_S16;
+    audioFormat.format = SDL_AUDIO_S16LE;
     audioFormat.channels = 2;
     audioFormat.samples = 512;        /* A good value for games */
     audioFormat.callback = audioCallback;

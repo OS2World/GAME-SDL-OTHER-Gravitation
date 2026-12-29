@@ -1,0 +1,27 @@
+# Makefile.os2 -- Gravitation for ArcaOS/OS2 with SDL3
+SHELL    = sh
+CC       = gcc
+CXX      = g++
+SDL3DIR ?= ../../LIBs/LIB-SDL3
+CFLAGS   = -I. -Igame5/gameSource -O2 -mstackrealign -I. -I$(SDL3DIR)/sdl3/include $(EXTRA_CFLAGS)
+CXXFLAGS = $(CFLAGS) -std=gnu++98
+LDFLAGS  = -Zomf -Zhigh-mem -Zmap
+
+OBJS = game5/gameSource/game.obj game5/gameSource/blowUp.obj game5/gameSource/World.obj game5/gameSource/map.obj game5/gameSource/particles.obj game5/gameSource/Gradient.obj game5/gameSource/common.obj game5/gameSource/score.obj game5/gameSource/musicPlayer.obj game5/gameSource/Timbre.obj game5/gameSource/Envelope.obj game5/gameSource/sdl12_compat.obj minorGems/io/file/linux/PathLinux.obj minorGems/util/stringUtils.obj minorGems/util/StringBufferOutputStream.obj minorGems/util/SettingsManager.obj minorGems/system/unix/TimeUnix.obj minorGems/system/linux/ThreadLinux.obj minorGems/formats/encodingUtils.obj
+
+all: gravitation.exe dlls
+
+dlls:
+	cp $(SDL3DIR)/sdl3.dll .
+
+gravitation.exe: $(OBJS) gravitation.def
+	$(CXX) $(LDFLAGS) -o $@ $(OBJS)  $(SDL3DIR)/package/out/sdl3.a -lpthread -lm gravitation.def
+
+%.obj: %.c
+	$(CC) $(CFLAGS) -c -o $@ $<
+
+%.obj: %.cpp
+	$(CXX) $(CXXFLAGS) -c -o $@ $<
+
+clean:
+	rm -f $(OBJS) gravitation.exe gravitation.map

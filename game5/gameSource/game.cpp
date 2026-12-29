@@ -19,7 +19,7 @@
 
 
 // let SDL override our main function with SDLMain
-#include <SDL/SDL_main.h>
+#include <SDL3/SDL_main.h>
 
 // must do this before SDL include to prevent WinMain linker errors on win32
 int mainFunction( int inArgCount, char **inArgs );
@@ -29,7 +29,9 @@ int main( int inArgCount, char **inArgs ) {
     }
 
 
-#include <SDL/SDL.h>
+#include <SDL3/SDL.h>
+#include "sdl12_compat.h"
+#include "rohrer_audio.h"
 
 #include "blowUp.h"
 #include "World.h"
@@ -135,8 +137,7 @@ void catch_int(int sig_num) {
 
 char getKeyDown( int inKeyCode ) {
     SDL_PumpEvents();
-	Uint8 *keys = SDL_GetKeyState( NULL );
-	return keys[ inKeyCode ] == SDL_PRESSED;
+	return SDL12_KeyDown( inKeyCode );
     }
 
 
@@ -146,9 +147,9 @@ char getHatDown( Uint8 inHatPosition ) {
         return false;
         }
     
-    SDL_JoystickUpdate();
+    SDL_UpdateJoysticks();
 
-    Uint8 hatPosition = SDL_JoystickGetHat( joystick, 0 );
+    Uint8 hatPosition = SDL_GetJoystickHat( joystick, 0 );
     
     if( hatPosition & inHatPosition ) {
         return true;
@@ -163,8 +164,8 @@ int joyThreshold = 25000;
 
 char getJoyPushed( Uint8 inHatPosition ) {
         
-    Sint16 x = SDL_JoystickGetAxis(joystick, 0);
-    Sint16 y = SDL_JoystickGetAxis(joystick, 1);
+    Sint16 x = SDL_GetJoystickAxis(joystick, 0);
+    Sint16 y = SDL_GetJoystickAxis(joystick, 1);
     
     switch( inHatPosition ) {
         case SDL_HAT_DOWN:
@@ -195,15 +196,15 @@ char waitForKeyOrButton() {
     while( true ) {
         while( SDL_WaitEvent( &event ) ) {
             switch( event.type ) {
-                case SDL_JOYHATMOTION:
-                case SDL_JOYBUTTONDOWN:
-                case SDL_JOYBUTTONUP:
-                case SDL_KEYDOWN:
-                case SDL_KEYUP:
+                case SDL_EVENT_JOYSTICK_HAT_MOTION:
+                case SDL_EVENT_JOYSTICK_BUTTON_DOWN:
+                case SDL_EVENT_JOYSTICK_BUTTON_UP:
+                case SDL_EVENT_KEY_DOWN:
+                case SDL_EVENT_KEY_UP:
                     return true;
                     break;
                 // watch for quit event
-                case SDL_QUIT:
+                case SDL_EVENT_QUIT:
                     return false;
                     break;
                 default:
@@ -283,7 +284,7 @@ void flipGameImageOntoScreen( SDL_Surface *inScreen ) {
 	// when blow-up factor changes:
 	// clear screen to prepare for next draw, 
 	// which will be bigger or smaller
-	SDL_FillRect( inScreen, NULL, 0x00000000 );
+	SDL_FillSurfaceRect( inScreen, NULL, 0x00000000 );
         
 	blowupOntoScreen( gameImage, 
 			  width, totalImageHeight, blowUpFactor, inScreen );
@@ -293,7 +294,7 @@ void flipGameImageOntoScreen( SDL_Surface *inScreen ) {
 
     lockScreen( inScreen );
     if( blowUpChanged ) {
-        SDL_FillRect( inScreen, NULL, 0x00000000 );
+        SDL_FillSurfaceRect( inScreen, NULL, 0x00000000 );
         }
     blowupOntoScreen( gameImage, 
 		      width, totalImageHeight, blowUpFactor, inScreen );
@@ -322,7 +323,7 @@ char playGame();
 void createScreen() {
     if( screen != NULL ) {
         // destroy old one first
-        SDL_FreeSurface( screen );
+        SDL_DestroySurface( screen );
         }
 
     int displayW = width * blowUpFactor;
@@ -343,6 +344,7 @@ void createScreen() {
             width * blowUpFactor, totalImageHeight * blowUpFactor );
     
 
+    SDL_WM_SetCaption( "Gravitation", NULL );
     screen = SDL_SetVideoMode( displayW, displayH, 
                                32, 
                                flags );
@@ -374,12 +376,12 @@ int mainFunction( int inArgCount, char **inArgs ) {
 	    SDL_INIT_VIDEO | SDL_INIT_NOPARACHUTE;
     #endif
     
-    if( SDL_Init( initFlags ) < 0 ) {
+    if (!SDL_Init( initFlags )) {
         printf( "Couldn't initialize SDL: %s\n", SDL_GetError() );
         return -1;
         }
     
-    SDL_ShowCursor( SDL_DISABLE );
+    SDL_HideCursor();
 
 
     // read screen size from settings
@@ -441,16 +443,16 @@ int mainFunction( int inArgCount, char **inArgs ) {
     
     if( numJoysticks > 0 ) {
         // open first one by default
-        joystick = SDL_JoystickOpen( 0 );
+        joystick = SDL_OpenJoystick( 0 );
     
         if( joystick == NULL ) {
 	    printf( "Couldn't open joystick 0: %s\n", SDL_GetError() );
             }
-        int numHats = SDL_JoystickNumHats( joystick );
+        int numHats = SDL_GetNumJoystickHats( joystick );
         
         if( numHats <= 0 ) {
             printf( "No d-pad found on joystick\n" );
-            SDL_JoystickClose( joystick );
+            SDL_CloseJoystick( joystick );
             joystick = NULL;
             }
         }
@@ -515,7 +517,7 @@ int mainFunction( int inArgCount, char **inArgs ) {
     
 
     if( joystick != NULL ) {
-        SDL_JoystickClose( joystick );
+        SDL_CloseJoystick( joystick );
         }
     
     SDL_Quit();
@@ -626,7 +628,7 @@ char playGame() {
     
 
     // first, fill the whole thing with black
-    // SDL_FillRect( screen, NULL, 0x00000000 );
+    // SDL_FillSurfaceRect( screen, NULL, 0x00000000 );
 
     
     
@@ -968,7 +970,7 @@ char playGame() {
         int moveDelta = 1;
         
         
-        if( getKeyDown( SDLK_b ) ) {
+        if( getKeyDown( SDLK_B ) ) {
             // adjust blowup factor
             blowUpFactor += blowUpStep;
             
@@ -993,7 +995,7 @@ char playGame() {
 
             }
 
-        if( getKeyDown( SDLK_f ) ) {
+        if( getKeyDown( SDLK_F ) ) {
             // toggle fullscreen mode
             fullScreen = ! fullScreen;
             
@@ -1267,9 +1269,9 @@ char playGame() {
         SDL_Event event;
         while( SDL_PollEvent(&event) ) {
             switch( event.type ) {
-                case SDL_KEYDOWN:
-                    switch( event.key.keysym.sym ) {
-                        case SDLK_q:
+                case SDL_EVENT_KEY_DOWN:
+                    switch( event.key.key ) {
+                        case SDLK_Q:
                         case SDLK_ESCAPE:
                             done = true;
                             quit = true;
@@ -1278,7 +1280,7 @@ char playGame() {
                             break;
                         }
                     break;
-                case SDL_QUIT:
+                case SDL_EVENT_QUIT:
                     done = true;
                     quit = true;
                     break;

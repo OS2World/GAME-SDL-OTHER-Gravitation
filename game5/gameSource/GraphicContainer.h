@@ -2,7 +2,12 @@
 #ifndef GRAPHIC_CONTAINER_INCLUDED
 #define GRAPHIC_CONTAINER_INCLUDED
 
-#include <SDL/SDL.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <SDL3/SDL.h>
+#include "sdl12_compat.h"
 
 #include "common.h"
 
